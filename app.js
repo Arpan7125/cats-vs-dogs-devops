@@ -72,10 +72,17 @@ function createApp(store, env = process.env) {
   return app;
 }
 
-function card(key, emoji, name, n) {
+// share of the total votes, rounded to a whole percent (0 when nobody has voted yet)
+function percent(n, total) {
+  return total ? Math.round((n * 100) / total) : 0;
+}
+
+function card(key, emoji, name, n, total) {
+  const p = percent(n, total);
   return `<form class="card ${key}" method="post" action="/vote/${key}">
     <div class="emoji">${emoji}</div><div class="name">${name}</div>
     <div class="count">${n}</div><div class="label">votes</div>
+    <div class="pct">${p}%</div><div class="bar"><span style="width:${p}%"></span></div>
     <button>Vote ${name}</button></form>`;
 }
 
@@ -97,12 +104,15 @@ h1{font-size:44px;letter-spacing:-.02em}
 .count{font:700 50px Consolas,monospace}
 .label{font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;opacity:.7}
 button{margin-top:16px;font:700 18px "Segoe UI",sans-serif;padding:11px 28px;border:3px solid #111;border-radius:12px;background:#111;color:#fff;cursor:pointer}
+.pct{font:700 22px Consolas,monospace;margin-top:10px}
+.bar{height:14px;border:2px solid #111;border-radius:99px;background:#fff;margin-top:6px;overflow:hidden}
+.bar span{display:block;height:100%;background:#111}
 .info{margin-top:26px;display:grid;grid-template-columns:repeat(5,1fr);border:2px solid #111;border-radius:12px;background:#fff;overflow:hidden}
 .info div{padding:10px 12px;border-right:2px solid #111}.info div:last-child{border-right:0}
 .info b{display:block;font:700 14px Consolas,monospace;margin-top:4px;word-break:break-all}
 </style></head><body><div class="wrap">
 <header><h1>${esc(s.title)}</h1><span class="tag">version ${esc(s.version)}</span></header>
-<div class="grid">${card('cats', '&#128049;', 'Cats', c.cats)}${card('dogs', '&#128054;', 'Dogs', c.dogs)}</div>
+<div class="grid">${card('cats', '&#128049;', 'Cats', c.cats, c.cats + c.dogs)}${card('dogs', '&#128054;', 'Dogs', c.dogs, c.cats + c.dogs)}</div>
 <div class="info">
   <div><span class="label">Environment</span><b>${esc(s.env)}</b></div>
   <div><span class="label">Served by pod</span><b>${esc(os.hostname())}</b></div>
@@ -112,4 +122,4 @@ button{margin-top:16px;font:700 18px "Segoe UI",sans-serif;padding:11px 28px;bor
 </div></div></body></html>`;
 }
 
-module.exports = { createApp };
+module.exports = { createApp, percent };

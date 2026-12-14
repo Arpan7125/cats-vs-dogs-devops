@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createApp } = require('../app');
+const { createApp, percent } = require('../app');
 const { memoryStore } = require('../store');
 
 async function start() {
@@ -55,5 +55,22 @@ test('metrics endpoint exposes the request counter', async () => {
   await fetch(`${url}/healthz`);
   const text = await (await fetch(`${url}/metrics`)).text();
   assert.match(text, /http_requests_total/);
+  server.close();
+});
+
+test('percent of the total is rounded and safe with no votes', () => {
+  assert.strictEqual(percent(0, 0), 0);
+  assert.strictEqual(percent(1, 3), 33);
+  assert.strictEqual(percent(2, 3), 67);
+});
+
+test('home page shows the vote share for each animal', async () => {
+  const { server, url } = await start();
+  for (const animal of ['cats', 'cats', 'cats', 'dogs']) {
+    await fetch(`${url}/vote/${animal}`, { method: 'POST', redirect: 'manual' });
+  }
+  const html = await (await fetch(url)).text();
+  assert.match(html, />75%</);
+  assert.match(html, />25%</);
   server.close();
 });
