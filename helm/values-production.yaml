@@ -1,0 +1,5 @@
+# Changed config values used for the "helm upgrade" step
+config:
+  appTitle: "Cats vs Dogs - Production"
+  environment: production
+  retentionMinutes: 30

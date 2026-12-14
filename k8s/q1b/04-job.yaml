@@ -1,0 +1,25 @@
+# One-time background task: seeds the app with some starting votes and prints the totals
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-votes
+  namespace: ete-jobs
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: curlimages/curl:8.11.1
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "seeding votes into http://catsdogs ..."
+              for i in 1 2 3 4 5; do curl -s -o /dev/null -X POST http://catsdogs/vote/cats; done
+              for i in 1 2 3; do curl -s -o /dev/null -X POST http://catsdogs/vote/dogs; done
+              echo "results after seeding:"
+              curl -s http://catsdogs/api/results; echo
+              echo "seed job finished"

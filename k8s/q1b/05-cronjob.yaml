@@ -1,0 +1,33 @@
+# Maintenance: every 2 minutes remove votes older than RETENTION_MINUTES (admin token comes from the Secret)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vote-cleanup
+  namespace: ete-jobs
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              image: curlimages/curl:8.11.1
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: ADMIN_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: catsdogs-db
+                      key: ADMIN_TOKEN
+              command: ["sh", "-c"]
+              args:
+                - |
+                  echo "$(date) cleanup started"
+                  curl -s -X POST -H "X-Admin-Token: $ADMIN_TOKEN" http://catsdogs/api/cleanup; echo
+                  echo "votes left:"; curl -s http://catsdogs/api/results; echo

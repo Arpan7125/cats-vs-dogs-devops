@@ -1,0 +1,10 @@
+# Non-secret settings, injected into the app container as environment variables
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catsdogs-config
+  namespace: ete-jobs
+data:
+  APP_TITLE: "Cats vs Dogs - Jobs Demo"
+  APP_ENV: "staging"
+  RETENTION_MINUTES: "1"

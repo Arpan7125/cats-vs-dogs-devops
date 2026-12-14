@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsdogs
+  namespace: ete-jobs
+  labels:
+    app: catsdogs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catsdogs
+  template:
+    metadata:
+      labels:
+        app: catsdogs
+    spec:
+      containers:
+        - name: web
+          image: cats-vs-dogs:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: catsdogs-config     # APP_TITLE, APP_ENV, RETENTION_MINUTES
+            - secretRef:
+                name: catsdogs-db         # DB_USER, DB_PASSWORD, ADMIN_TOKEN
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catsdogs
+  namespace: ete-jobs
+spec:
+  selector:
+    app: catsdogs
+  ports:
+    - port: 80
+      targetPort: 3000

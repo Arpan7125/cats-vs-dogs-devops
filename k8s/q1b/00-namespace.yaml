@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ete-jobs
+  labels:
+    app.kubernetes.io/part-of: cats-vs-dogs

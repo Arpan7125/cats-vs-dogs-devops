@@ -1,0 +1,5 @@
+{{ .Values.config.appTitle }} ({{ .Values.config.environment }}) is installed as release {{ .Release.Name }}, revision {{ .Release.Revision }}.
+
+Open it with:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "catsdogs.fullname" . }} 8092:{{ .Values.service.port }}
+  then browse http://localhost:8092
