@@ -1,0 +1,34 @@
+{{- if .Values.cleanup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "catsdogs.fullname" . }}-cleanup
+  labels:
+    {{- include "catsdogs.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cleanup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              image: curlimages/curl:8.11.1
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: ADMIN_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "catsdogs.fullname" . }}-db
+                      key: ADMIN_TOKEN
+              command: ["sh", "-c"]
+              args:
+                - |
+                  echo "$(date) cleanup started"
+                  curl -s -X POST -H "X-Admin-Token: $ADMIN_TOKEN" http://{{ include "catsdogs.fullname" . }}/api/cleanup; echo
+{{- end }}

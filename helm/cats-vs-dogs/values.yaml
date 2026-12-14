@@ -1,0 +1,34 @@
+replicaCount: 2
+
+image:
+  repository: cats-vs-dogs
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+# goes into the ConfigMap -> env vars of the app
+config:
+  appTitle: "Cats vs Dogs - Helm"
+  environment: staging
+  retentionMinutes: 60
+
+# SAMPLE credentials only (stored in a Secret)
+db:
+  user: catsdogs_app
+  password: sample-password-123
+  adminToken: sample-admin-token
+
+cleanup:
+  enabled: true
+  schedule: "*/5 * * * *"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
