@@ -9,6 +9,11 @@ permissions:
   contents: read
   packages: write
 
+# one deployment at a time; a newer push waits for the running one
+concurrency:
+  group: cicd-main
+  cancel-in-progress: false
+
 env:
   IMAGE: ghcr.io/arpan7125/cats-vs-dogs
   VERSION: 1.0.${{ github.run_number }}
