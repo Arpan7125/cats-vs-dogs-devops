@@ -1,0 +1,20 @@
+{
+  "name": "cats-vs-dogs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cats vs Dogs voting app used for the DevOps ETE (Kubernetes, Helm, CI/CD, monitoring, Docker Compose)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node --check app.js && node --check store.js && node --check server.js && echo build ok",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0",
+    "prom-client": "^15.1.3"
+  }
+}
