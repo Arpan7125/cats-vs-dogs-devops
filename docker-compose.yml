@@ -1,0 +1,43 @@
+# Cats vs Dogs: Node.js app + MongoDB
+# docker compose up -d   ->  http://localhost:3000
+name: catsdogs
+
+services:
+  app:
+    build: .
+    image: arpan12348/cats-vs-dogs:1.1
+    container_name: catsdogs-app
+    ports:
+      - "3000:3000"
+    environment:
+      APP_ENV: docker-compose
+      APP_VERSION: "1.1"
+      MONGO_URL: mongodb://mongo:27017/catsdogs
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - catsdogs-net
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: catsdogs-mongo
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 30s
+      retries: 10
+      start_period: 30s
+    networks:
+      - catsdogs-net
+    restart: unless-stopped
+
+networks:
+  catsdogs-net:
+    driver: bridge
+
+volumes:
+  mongo-data:
