@@ -12,6 +12,8 @@ metadata:
   namespace: catsdogs
   labels:
     app: cats-vs-dogs
+  annotations:
+    description: Cats vs Dogs web app deployed by the GitHub Actions pipeline
 spec:
   replicas: 3
   selector:
