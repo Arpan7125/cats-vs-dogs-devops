@@ -1,0 +1,16 @@
+# Tells Prometheus to scrape the app's /metrics endpoint (prom-client exporter inside the app)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cats-vs-dogs
+  namespace: ete-monitor
+  labels: { app: cats-vs-dogs }
+spec:
+  selector:
+    matchLabels: { app: cats-vs-dogs }
+  namespaceSelector:
+    matchNames: [ete-monitor]
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

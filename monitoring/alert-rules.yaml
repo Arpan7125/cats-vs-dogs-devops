@@ -1,0 +1,43 @@
+# Alert rules for the Cats vs Dogs app (picked up by the Prometheus operator)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cats-vs-dogs-alerts
+  namespace: ete-monitor
+  labels: { app: cats-vs-dogs }
+spec:
+  groups:
+    - name: cats-vs-dogs
+      rules:
+        - alert: CatsVsDogsDown
+          # no app target answering the scrape (also true when every pod is gone)
+          expr: (sum(up{namespace="ete-monitor", job="cats-vs-dogs"}) or vector(0)) == 0
+          for: 30s
+          labels: { severity: critical, team: cats-vs-dogs }
+          annotations:
+            summary: Cats vs Dogs app is down
+            description: No cats-vs-dogs pod in ete-monitor has answered a Prometheus scrape for 30 seconds.
+
+        - alert: CatsVsDogsHighCPU
+          # limit is 500m, so warn at 80% of it
+          expr: sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="ete-monitor", container="cats-vs-dogs"}[1m])) > 0.4
+          for: 1m
+          labels: { severity: warning, team: cats-vs-dogs }
+          annotations:
+            summary: High CPU on {{ $labels.pod }}
+            description: "{{ $labels.pod }} is using {{ $value | printf \"%.2f\" }} CPU cores (limit 0.5)."
+
+        - alert: CatsVsDogsHighMemory
+          # limit is 256Mi, so warn at 200Mi
+          expr: sum by (pod) (container_memory_working_set_bytes{namespace="ete-monitor", container="cats-vs-dogs"}) > 200 * 1024 * 1024
+          for: 1m
+          labels: { severity: warning, team: cats-vs-dogs }
+          annotations:
+            summary: High memory on {{ $labels.pod }}
+            description: "{{ $labels.pod }} working set is {{ $value | humanize1024 }}B (limit 256Mi)."
+
+        - alert: CatsVsDogsPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="ete-monitor", container="cats-vs-dogs"}[5m]) > 0
+          labels: { severity: warning, team: cats-vs-dogs }
+          annotations:
+            summary: "{{ $labels.pod }} restarted in the last 5 minutes"

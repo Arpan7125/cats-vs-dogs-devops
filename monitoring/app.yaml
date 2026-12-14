@@ -1,0 +1,82 @@
+# The app being monitored, plus a traffic generator so the request-rate panel isn't flat
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ete-monitor
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-vs-dogs
+  namespace: ete-monitor
+  labels: { app: cats-vs-dogs }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cats-vs-dogs }
+  template:
+    metadata:
+      labels: { app: cats-vs-dogs }
+    spec:
+      containers:
+        - name: cats-vs-dogs
+          image: cats-vs-dogs:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - { name: APP_ENV, value: monitoring }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cats-vs-dogs
+  namespace: ete-monitor
+  labels: { app: cats-vs-dogs }
+spec:
+  selector: { app: cats-vs-dogs }
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traffic
+  namespace: ete-monitor
+  labels: { app: traffic }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: traffic }
+  template:
+    metadata:
+      labels: { app: traffic }
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.11.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                curl -s -o /dev/null http://cats-vs-dogs/
+                if [ $((RANDOM % 2)) -eq 0 ]; then a=cats; else a=dogs; fi
+                curl -s -o /dev/null -X POST http://cats-vs-dogs/vote/$a
+                curl -s -o /dev/null http://cats-vs-dogs/api/results
+                sleep 0.3
+              done
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 32Mi }

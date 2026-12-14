@@ -1,0 +1,89 @@
+# kube-prometheus-stack values for the Cats vs Dogs ETE setup
+# helm install kps prometheus-community/kube-prometheus-stack -n ete-observability --create-namespace -f monitoring/kps-values.yaml
+fullnameOverride: kps
+
+# control-plane parts that kind/Docker Desktop doesn't expose - switched off so they don't show as DOWN
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+# keep the laptop cluster light: only our own rules and dashboard, no node exporter
+# (pod CPU/memory still come from the kubelet's cAdvisor, pod availability from kube-state-metrics)
+defaultRules: { create: false }
+nodeExporter: { enabled: false }
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 2d
+    # pick up ServiceMonitors / PrometheusRules from any namespace, not only ones labelled for this release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 200m, memory: 400Mi }
+      limits: { memory: 1Gi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 20m, memory: 32Mi }
+      limits: { memory: 128Mi }
+  config:
+    global:
+      resolve_timeout: 1m
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 10m
+      routes:
+        # alerts from our app rules go to the webhook receiver running in ete-monitor
+        - receiver: cats-vs-dogs-webhook
+          matchers: ['team = "cats-vs-dogs"']
+    receivers:
+      - name: "null"
+      - name: cats-vs-dogs-webhook
+        webhook_configs:
+          - url: http://alert-receiver.ete-monitor.svc:8080/alerts
+            send_resolved: true
+    inhibit_rules: []
+
+grafana:
+  # sample admin password for the lab only (anonymous viewers can also open dashboards)
+  adminPassword: ete-grafana-demo
+  defaultDashboardsEnabled: false
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+  resources:
+    requests: { cpu: 200m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  # Grafana's first start (DB migrations) takes several minutes on this busy laptop cluster and,
+  # with no persistent volume, every liveness restart started the migrations again - so the
+  # liveness probe is switched off here (the readiness probe still gates traffic)
+  livenessProbe: null
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 20m, memory: 48Mi }
+    limits: { memory: 192Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 20m, memory: 24Mi }
+    limits: { memory: 96Mi }
