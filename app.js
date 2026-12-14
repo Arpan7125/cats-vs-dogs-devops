@@ -77,6 +77,13 @@ function percent(n, total) {
   return total ? Math.round((n * 100) / total) : 0;
 }
 
+// one line saying who is winning, shown above the cards
+function leader(c) {
+  if (c.cats === c.dogs) return "It's a tie";
+  const diff = Math.abs(c.cats - c.dogs);
+  return `${c.cats > c.dogs ? 'Cats' : 'Dogs'} are ahead by ${diff} vote${diff === 1 ? '' : 's'}`;
+}
+
 function card(key, emoji, name, n, total) {
   const p = percent(n, total);
   return `<form class="card ${key}" method="post" action="/vote/${key}">
@@ -107,11 +114,13 @@ button{margin-top:16px;font:700 18px "Segoe UI",sans-serif;padding:11px 28px;bor
 .pct{font:700 22px Consolas,monospace;margin-top:10px}
 .bar{height:14px;border:2px solid #111;border-radius:99px;background:#fff;margin-top:6px;overflow:hidden}
 .bar span{display:block;height:100%;background:#111}
+.leader{font:700 20px "Segoe UI",sans-serif;background:#111;color:#fff;border-radius:12px;padding:10px 16px;margin-bottom:20px;text-align:center}
 .info{margin-top:26px;display:grid;grid-template-columns:repeat(5,1fr);border:2px solid #111;border-radius:12px;background:#fff;overflow:hidden}
 .info div{padding:10px 12px;border-right:2px solid #111}.info div:last-child{border-right:0}
 .info b{display:block;font:700 14px Consolas,monospace;margin-top:4px;word-break:break-all}
 </style></head><body><div class="wrap">
 <header><h1>${esc(s.title)}</h1><span class="tag">version ${esc(s.version)}</span></header>
+<div class="leader">${esc(leader(c))}</div>
 <div class="grid">${card('cats', '&#128049;', 'Cats', c.cats, c.cats + c.dogs)}${card('dogs', '&#128054;', 'Dogs', c.dogs, c.cats + c.dogs)}</div>
 <div class="info">
   <div><span class="label">Environment</span><b>${esc(s.env)}</b></div>
@@ -122,4 +131,4 @@ button{margin-top:16px;font:700 18px "Segoe UI",sans-serif;padding:11px 28px;bor
 </div></div></body></html>`;
 }
 
-module.exports = { createApp, percent };
+module.exports = { createApp, percent, leader };

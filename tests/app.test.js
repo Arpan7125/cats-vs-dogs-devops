@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createApp, percent } = require('../app');
+const { createApp, percent, leader } = require('../app');
 const { memoryStore } = require('../store');
 
 async function start() {
@@ -72,5 +72,18 @@ test('home page shows the vote share for each animal', async () => {
   const html = await (await fetch(url)).text();
   assert.match(html, />75%</);
   assert.match(html, />25%</);
+  server.close();
+});
+test('leader line says who is ahead', () => {
+  assert.strictEqual(leader({ cats: 0, dogs: 0 }), "It's a tie");
+  assert.strictEqual(leader({ cats: 3, dogs: 1 }), 'Cats are ahead by 2 votes');
+  assert.strictEqual(leader({ cats: 4, dogs: 5 }), 'Dogs are ahead by 1 vote');
+});
+
+test('home page shows the leader banner', async () => {
+  const { server, url } = await start();
+  await fetch(`${url}/vote/dogs`, { method: 'POST', redirect: 'manual' });
+  const html = await (await fetch(url)).text();
+  assert.match(html, /Dogs are ahead by 1 vote/);
   server.close();
 });
