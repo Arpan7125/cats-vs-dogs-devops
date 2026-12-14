@@ -1,0 +1,54 @@
+# Q1.a - Cats vs Dogs web app: 2 replicas, resource requests/limits, rolling updates
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-vs-dogs
+  namespace: ete-k8s
+  labels:
+    app: cats-vs-dogs
+  annotations:
+    kubernetes.io/change-cause: "first release - image cats-vs-dogs:1.0"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: cats-vs-dogs
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # one extra pod at a time during an update
+      maxUnavailable: 0    # never drop below the desired count
+  template:
+    metadata:
+      labels:
+        app: cats-vs-dogs
+    spec:
+      containers:
+        - name: web
+          image: cats-vs-dogs:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: APP_ENV
+              value: kubernetes
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
